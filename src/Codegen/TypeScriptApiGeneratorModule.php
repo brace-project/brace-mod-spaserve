@@ -69,7 +69,10 @@ final class TypeScriptApiGeneratorModule implements BraceModule
             $pathNames = array_flip($matches[1] ?? []);
             $httpMethods = array_values(array_unique(array_map('strtoupper', explode('|', $methods))));
             $acceptsBody = array_diff($httpMethods, ['POST', 'PUT', 'PATCH']) === [];
-            $pathParams = [];
+            $pathParams = array_fill_keys(
+                array_keys($pathNames),
+                new \Phore\Schema\Schema\Type\PrimitiveSchemaType('string'),
+            );
             $queryParams = [];
             $body = null;
             foreach ($function->parameters as $parameter) {
@@ -85,11 +88,6 @@ final class TypeScriptApiGeneratorModule implements BraceModule
                     ? new ArraySchemaType(new \Phore\Schema\Schema\Type\PrimitiveSchemaType('string'), new \Phore\Schema\Schema\Type\PrimitiveSchemaType('mixed'))
                     : new \Phore\Schema\Schema\Type\PrimitiveSchemaType($definition['type']);
                 $queryParams[$name] = $type;
-            }
-            foreach (array_keys($pathNames) as $pathName) {
-                if ($function->getParameter((string)$pathName) === null) {
-                    throw new \InvalidArgumentException("Path parameter '{$pathName}' is missing from callback for route '{$route['name']}'.");
-                }
             }
             $this->collectClasses($function->return->type, $classes, $function->return->nativeType);
             $routes[] = [

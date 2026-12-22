@@ -24,12 +24,16 @@ $fixture = new class {
 $app = new \Brace\Core\BraceApp();
 $app->addModule(new \Brace\Router\RouterModule());
 $app->router->on('GET@/query', [$fixture, 'action'], name: 'Query.Integration');
+$app->router->on('GET@/subscriptions/{subscription_id}/info', static fn (): string => '', name: 'Path.Integration');
 $target = sys_get_temp_dir() . '/brace-query-' . bin2hex(random_bytes(8)) . '.ts';
 try {
     $module = new \Brace\SpaServe\Codegen\TypeScriptApiGeneratorModule($target);
     $app->addModule($module);
     $module->load();
     $generated = file_get_contents($target);
+    if (!str_contains($generated, '"Integration": ApiRoute<{ subscription_id: string }')) {
+        throw new RuntimeException('Missing required path parameter for a parameterless callback');
+    }
     foreach (['wire?: number', 'methodOnly?: boolean', '[key: string]: unknown'] as $expected) {
         if (!str_contains($generated, $expected)) {
             throw new RuntimeException("Missing integrated query declaration: $expected");
